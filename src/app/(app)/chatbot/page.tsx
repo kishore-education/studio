@@ -1,6 +1,7 @@
 "use client";
 
 import { generateCopingStrategies } from "@/ai/flows/generate-coping-strategies";
+import { textToSpeech } from "@/ai/flows/text-to-speech";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bot, Loader, User } from "lucide-react";
+import { Bot, Loader, User, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -34,6 +35,8 @@ const formSchema = z.object({
 export default function ChatbotPage() {
   const [strategies, setStrategies] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isReading, setIsReading] = useState(false);
+  const [audioSrc, setAudioSrc] = useState<string | null>(null);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -47,6 +50,7 @@ export default function ChatbotPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     setStrategies(null);
+    setAudioSrc(null);
     try {
       const result = await generateCopingStrategies(values);
       setStrategies(result.strategies);
@@ -62,10 +66,32 @@ export default function ChatbotPage() {
     }
   }
 
+  async function handleReadAloud() {
+    if (!strategies) return;
+    setIsReading(true);
+    setAudioSrc(null);
+    try {
+      const result = await textToSpeech(strategies);
+      setAudioSrc(result.audio);
+    } catch (error) {
+      console.error("Error generating audio:", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description:
+          "There was a problem generating audio. Please try again later.",
+      });
+    } finally {
+      setIsReading(false);
+    }
+  }
+
   return (
     <div className="p-4 md:p-8 space-y-8">
       <header className="space-y-2">
-        <h1 className="text-4xl font-bold tracking-tighter">AI First-Aid Chatbot</h1>
+        <h1 className="text-4xl font-bold tracking-tighter">
+          AI First-Aid Chatbot
+        </h1>
         <p className="text-lg text-muted-foreground">
           Feeling overwhelmed? Describe your situation and get immediate,
           personalized coping strategies.
@@ -150,16 +176,42 @@ export default function ChatbotPage() {
                     </div>
                     <div className="bg-muted p-4 rounded-lg w-full">
                       <p className="font-semibold">You said:</p>
-                      <p className="italic">"{form.getValues("feeling")} because {form.getValues("situation")}"</p>
+                      <p className="italic">
+                        "{form.getValues("feeling")} because{" "}
+                        {form.getValues("situation")}"
+                      </p>
                     </div>
                   </div>
                   <div className="flex gap-4">
-                     <div className="p-2 bg-primary/20 rounded-full h-fit">
-                       <Bot className="w-5 h-5 text-primary" />
-                     </div>
+                    <div className="p-2 bg-primary/20 rounded-full h-fit">
+                      <Bot className="w-5 h-5 text-primary" />
+                    </div>
                     <div className="bg-primary/10 p-4 rounded-lg w-full prose prose-sm max-w-none">
-                      <p className="font-semibold">Here are some strategies that might help:</p>
-                      {strategies.split('\n').map((line, index) => (
+                      <div className="flex justify-between items-center mb-2">
+                        <p className="font-semibold">
+                          Here are some strategies that might help:
+                        </p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleReadAloud}
+                          disabled={isReading}
+                        >
+                          {isReading ? (
+                            <Loader className="mr-2 animate-spin" />
+                          ) : (
+                            <Volume2 className="mr-2" />
+                          )}
+                          Read Aloud
+                        </Button>
+                      </div>
+                      {audioSrc && (
+                        <audio controls autoPlay className="w-full mb-4">
+                          <source src={audioSrc} type="audio/wav" />
+                          Your browser does not support the audio element.
+                        </audio>
+                      )}
+                      {strategies.split("\n").map((line, index) => (
                         <p key={index}>{line}</p>
                       ))}
                     </div>
