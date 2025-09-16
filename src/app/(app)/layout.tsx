@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sidebar";
 import {
   BotMessageSquare,
+  Calendar,
   HeartHandshake,
   LayoutGrid,
   Sparkles,
@@ -32,7 +33,7 @@ const menuItems = [
   },
   {
     href: "/chatbot",
-    label: "AI Chatbot",
+    label: "AI Assessment",
     icon: BotMessageSquare,
   },
   {
@@ -44,6 +45,11 @@ const menuItems = [
     href: "/counselors",
     label: "Find a Counselor",
     icon: HeartHandshake,
+  },
+  {
+    href: "/appointments",
+    label: "Book Appointment",
+    icon: Calendar,
   },
   {
     href: "/forum",
